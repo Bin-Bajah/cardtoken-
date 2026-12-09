@@ -1,0 +1,12 @@
+cryptography==50.0.1
+liboqs-python==0.16.0
+pytest==9.1.1
+fastapi==0.165.2
+httpx==0.29.0
+uvicorn==0.54.0
+locust==2.48.0
+pandas==3.0.5
+scipy==1.18.1
+matplotlib==3.11.2
+numpy==2.5.3
+streamlit==1.68.0

@@ -1,0 +1,7 @@
+scheme,transport_public_key_bytes,ciphertext_bytes,signature_bytes,signing_public_key_bytes,request_payload_bytes,server_storage_bytes_per_card,merchant_storage_bytes_per_card
+B1,294,256,0,0,562,290,36
+B2,294,256,0,0,562,290,36
+B3,422,384,0,0,818,418,36
+B4,294,256,0,0,562,0,20
+B5,294,256,0,0,562,78,36
+P,1216,1170,3309,1952,2499,6916,20

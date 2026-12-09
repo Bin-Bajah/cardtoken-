@@ -1,0 +1,15 @@
+services:
+  tokenization:
+    environment:
+      DETOKENIZE_LIMIT: "0"
+  bench:
+    image: cardtoken
+    profiles: [bench]
+    environment:
+      PROCESSOR_KEY: ${PROCESSOR_KEY}
+      M1_KEY: ${M1_KEY}
+      M2_KEY: ${M2_KEY}
+      M3_KEY: ${M3_KEY}
+      M4_KEY: ${M4_KEY}
+      M5_KEY: ${M5_KEY}
+    volumes: ["./results:/app/results"]

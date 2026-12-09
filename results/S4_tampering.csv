@@ -1,0 +1,25 @@
+scheme,field,successes,trials,percent,ci95_low,ci95_high
+B1,ciphertext,10000,10000,100.0,99.9616,100.0
+B1,nonce,,,not applicable,,
+B1,associated_data,,,not applicable,,
+B1,signature,,,not applicable,,
+B2,ciphertext,10000,10000,100.0,99.9616,100.0
+B2,nonce,,,not applicable,,
+B2,associated_data,,,not applicable,,
+B2,signature,,,not applicable,,
+B3,ciphertext,10000,10000,100.0,99.9616,100.0
+B3,nonce,,,not applicable,,
+B3,associated_data,,,not applicable,,
+B3,signature,,,not applicable,,
+B4,ciphertext,10000,10000,100.0,99.9616,100.0
+B4,nonce,,,not applicable,,
+B4,associated_data,,,not applicable,,
+B4,signature,,,not applicable,,
+B5,ciphertext,10000,10000,100.0,99.9616,100.0
+B5,nonce,,,not applicable,,
+B5,associated_data,,,not applicable,,
+B5,signature,,,not applicable,,
+P,ciphertext,10000,10000,100.0,99.9616,100.0
+P,nonce,10000,10000,100.0,99.9616,100.0
+P,associated_data,10000,10000,100.0,99.9616,100.0
+P,signature,10000,10000,100.0,99.9616,100.0

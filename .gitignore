@@ -1,0 +1,8 @@
+__pycache__/
+.pytest_cache/
+.env
+*.env
+*.key
+*.db
+data/
+stage1_tests.txt

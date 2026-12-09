@@ -1,0 +1,43 @@
+{
+  "test_settings": {
+    "warmup": 100,
+    "primitive_n": 1000,
+    "runs": 30,
+    "n": 1000,
+    "users": [
+      1,
+      10,
+      50
+    ],
+    "seconds": 60,
+    "repeats": 3
+  },
+  "python": "3.12.16",
+  "kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "cpus_seen_by_docker": 8,
+  "liboqs": "0.16.0",
+  "libraries": {
+    "cryptography": "50.0.1",
+    "liboqs-python": "0.16.0",
+    "fastapi": "0.165.2",
+    "uvicorn": "0.54.0",
+    "httpx": "0.29.0",
+    "locust": "2.48.0"
+  },
+  "rsa_bits": {
+    "B1": 2048,
+    "B2": 2048,
+    "B3": 3072,
+    "B4": 2048,
+    "B5": 2048
+  },
+  "shamir": "t=2, n=3, prime 2^521-1",
+  "ml_kem": "ML-KEM-768",
+  "ml_dsa": "ML-DSA-65",
+  "tweak": "BIN|merchant_id|key_version",
+  "luhn_policy": "luhn_invalid",
+  "detokenize_rate_limit_during_timing": "off",
+  "seed": 42,
+  "processor": "Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz",
+  "memory_seen_by_docker": "MemTotal:        8054424 kB"
+}

@@ -1,0 +1,62 @@
+scheme,compromised,components,cards_exposed,of,out_of_scope
+B1,vault_data,1,0,1000,False
+B1,key,1,0,1000,False
+B1,merchant_db,1,0,1000,False
+B1,service_host,1,1000,1000,False
+B1,vault_data + key,2,1000,1000,False
+B1,vault_data + merchant_db,2,0,1000,False
+B1,vault_data + service_host,2,1000,1000,False
+B1,key + merchant_db,2,0,1000,False
+B1,key + service_host,2,1000,1000,False
+B1,merchant_db + service_host,2,1000,1000,False
+B2,vault_data,1,0,1000,False
+B2,key,1,0,1000,False
+B2,merchant_db,1,0,1000,False
+B2,service_host,1,1000,1000,False
+B2,vault_data + key,2,1000,1000,False
+B2,vault_data + merchant_db,2,0,1000,False
+B2,vault_data + service_host,2,1000,1000,False
+B2,key + merchant_db,2,0,1000,False
+B2,key + service_host,2,1000,1000,False
+B2,merchant_db + service_host,2,1000,1000,False
+B3,vault_data,1,0,1000,False
+B3,key,1,0,1000,False
+B3,merchant_db,1,0,1000,False
+B3,service_host,1,1000,1000,False
+B3,vault_data + key,2,1000,1000,False
+B3,vault_data + merchant_db,2,0,1000,False
+B3,vault_data + service_host,2,1000,1000,False
+B3,key + merchant_db,2,0,1000,False
+B3,key + service_host,2,1000,1000,False
+B3,merchant_db + service_host,2,1000,1000,False
+B4,key,1,0,1000,False
+B4,merchant_db,1,0,1000,False
+B4,service_host,1,1000,1000,False
+B4,key + merchant_db,2,1000,1000,False
+B4,key + service_host,2,1000,1000,False
+B4,merchant_db + service_host,2,1000,1000,False
+B5,vault_data,1,0,1000,False
+B5,key,1,0,1000,False
+B5,merchant_db,1,0,1000,False
+B5,service_host,1,1000,1000,False
+B5,vault_data + key,2,1000,1000,False
+B5,vault_data + merchant_db,2,0,1000,False
+B5,vault_data + service_host,2,1000,1000,False
+B5,key + merchant_db,2,0,1000,False
+B5,key + service_host,2,1000,1000,False
+B5,merchant_db + service_host,2,1000,1000,False
+P,node1,1,0,1000,False
+P,node2,1,0,1000,False
+P,node3,1,0,1000,False
+P,merchant_db,1,0,1000,False
+P,service_host,1,1000,1000,False
+P,node1 + node2,2,0,1000,True
+P,node1 + node3,2,0,1000,True
+P,node1 + merchant_db,2,0,1000,False
+P,node1 + service_host,2,1000,1000,False
+P,node2 + node3,2,0,1000,True
+P,node2 + merchant_db,2,0,1000,False
+P,node2 + service_host,2,1000,1000,False
+P,node3 + merchant_db,2,0,1000,False
+P,node3 + service_host,2,1000,1000,False
+P,merchant_db + service_host,2,1000,1000,False

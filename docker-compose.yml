@@ -1,0 +1,69 @@
+x-node: &node
+  image: cardtoken
+  command: uvicorn key_node:app --host 0.0.0.0 --port 8000 --no-access-log
+
+services:
+  node1:
+    <<: *node
+    environment:
+      NODE_TOKEN: ${NODE_TOKEN}
+      NODE_STORAGE_KEY: ${NODE1_STORAGE_KEY}
+      DATA_DIR: /data
+    volumes: [node1:/data]
+  node2:
+    <<: *node
+    environment:
+      NODE_TOKEN: ${NODE_TOKEN}
+      NODE_STORAGE_KEY: ${NODE2_STORAGE_KEY}
+      DATA_DIR: /data
+    volumes: [node2:/data]
+  node3:
+    <<: *node
+    environment:
+      NODE_TOKEN: ${NODE_TOKEN}
+      NODE_STORAGE_KEY: ${NODE3_STORAGE_KEY}
+      DATA_DIR: /data
+    volumes: [node3:/data]
+  tokenization:
+    image: cardtoken
+    build: .
+    command: uvicorn tokenization_api:app --host 0.0.0.0 --port 8000 --no-access-log
+    environment:
+      NODE_TOKEN: ${NODE_TOKEN}
+      PROCESSOR_KEY: ${PROCESSOR_KEY}
+      M1_KEY: ${M1_KEY}
+      M2_KEY: ${M2_KEY}
+      M3_KEY: ${M3_KEY}
+      M4_KEY: ${M4_KEY}
+      M5_KEY: ${M5_KEY}
+      NODE_URLS: http://node1:8000,http://node2:8000,http://node3:8000
+      DATA_DIR: /data
+    volumes: [service:/data]
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on: [node1, node2, node3]
+
+  dashboard:
+    image: cardtoken
+    command: streamlit run dashboard.py --server.port 8501 --server.address 0.0.0.0 --server.headless true --runner.magicEnabled false --browser.gatherUsageStats false
+    environment:
+      SERVICE_URL: http://tokenization:8000
+      NODE_URLS: http://node1:8000,http://node2:8000,http://node3:8000
+      AUDIT_PATH: /service_data/audit.jsonl
+      NODE_TOKEN: ${NODE_TOKEN}
+      M1_KEY: ${M1_KEY}
+      M2_KEY: ${M2_KEY}
+      M3_KEY: ${M3_KEY}
+      M4_KEY: ${M4_KEY}
+      M5_KEY: ${M5_KEY}
+    volumes:
+      - ./results:/app/results
+      - ./data:/app/data
+      - service:/service_data:ro
+    ports: ["127.0.0.1:8501:8501"]
+    depends_on: [tokenization]
+
+volumes:
+  node1:
+  node2:
+  node3:
+  service:

@@ -1,0 +1,7 @@
+scheme,recorded_traffic_decryptable,reason
+B1,yes,"card data travels under RSA, which Shor's algorithm breaks"
+B2,yes,"card data travels under RSA, which Shor's algorithm breaks"
+B3,yes,"card data travels under RSA, which Shor's algorithm breaks"
+B4,yes,"card data travels under RSA, which Shor's algorithm breaks"
+B5,yes,"card data travels under RSA, which Shor's algorithm breaks"
+P,no,session key needs both ML-KEM-768 and X25519; ML-KEM-768 has no known quantum attack that breaks it
