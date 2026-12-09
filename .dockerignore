@@ -5,4 +5,4 @@ __pycache__/
 *.key
 *.db
 data/
-stage1_tests.txt
+results/
