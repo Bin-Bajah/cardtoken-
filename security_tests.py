@@ -1,7 +1,10 @@
 """Test 1 (S1-S8) and the separate vulnerability demonstration.
 
 Attacks run in-process against the same code the services use.
-Usage: python security_tests.py [--quick]
+Attack searches cover all 10,000 middle digits (no Luhn filtering). The number
+of those guesses that are Luhn-valid is recorded beside each query count.
+The rate-limited run of S2b is s2b_limit.py.
+Usage: python security_tests.py [--quick] [--only s1 s2a s2b demo]
 """
 import argparse
 import csv
@@ -12,7 +15,7 @@ import random
 import tempfile
 import time
 import uuid
-from multiprocessing import Pool
+from multiprocessing import Pool, get_context
 from pathlib import Path
 
 from cryptography.exceptions import InvalidTag
@@ -63,11 +66,31 @@ def load(name: str) -> list[tuple[str, str]]:
 
 
 def candidates(pan: str):
-    """Valid cards that share the BIN and last four: (middle, card)."""
+    """All 10,000 cards that share the BIN and last four: (middle, card)."""
     for middle in range(10_000):
-        card = f"{pan[:8]}{middle:04d}{pan[12:]}"
-        if luhn.is_valid(card):
-            yield middle, card
+        yield middle, f"{pan[:8]}{middle:04d}{pan[12:]}"
+
+
+def luhn_valid_up_to(pan: str, queries: int) -> int:
+    """How many of the first `queries` candidates pass the Luhn check."""
+    return sum(luhn.is_valid(card) for _, card in
+               itertools.islice(candidates(pan), queries))
+
+
+def mean(values, places=2):
+    return round(sum(values) / len(values), places) if values else ""
+
+
+# Set before the worker processes are forked, so that they share one Lab.
+LAB = None
+
+
+def parallel(function, jobs, workers):
+    if workers <= 1:
+        yield from map(function, jobs)
+        return
+    with get_context("fork").Pool(workers) as pool:
+        yield from pool.imap(function, jobs, chunksize=1)
 
 
 class Lab:
@@ -99,93 +122,101 @@ class Lab:
         return schemes.random_token()
 
 
-def s1(lab, targets):
+def s1_target(job):
+    scheme, pan, expiry = job
+    seen = LAB.request(scheme, pan, expiry)["ciphertext"]
+    start, tried = time.perf_counter(), None
+    for middle, card in candidates(pan):
+        if LAB.request(scheme, card, expiry)["ciphertext"] == seen:
+            tried = middle + 1 if card == pan else None
+            break
+    seconds = time.perf_counter() - start
+    return tried, luhn_valid_up_to(pan, tried) if tried else None, seconds
+
+
+def s1(targets, workers):
     """Dictionary attack on the encrypted request. The attacker is also given
-    the expiry date, which is the best case for the attacker."""
+    the expiry date, which is the best case for the attacker. Seconds per
+    target are measured with `workers` processes running side by side."""
     rows = []
     for scheme in schemes.SCHEMES:
-        found, tried_valid, tried_all, times = 0, [], [], []
-        for pan, expiry in targets:
-            seen = bytes.fromhex(lab.request(scheme, pan, expiry)["ciphertext"])
-            start = time.perf_counter()
-            for n, (middle, card) in enumerate(candidates(pan), 1):
-                guess = lab.request(scheme, card, expiry)["ciphertext"]
-                if bytes.fromhex(guess) == seen:
-                    found += 1
-                    tried_valid.append(n)
-                    tried_all.append(middle + 1)
-                    break
-            times.append(time.perf_counter() - start)
-        mean = lambda v: round(sum(v) / len(v), 2) if v else ""
-        rows.append({"scheme": scheme, **rate(found, len(targets)),
-                     "mean_seconds_per_target": round(sum(times) / len(times), 5),
-                     "mean_valid_cards_tried_on_success": mean(tried_valid),
-                     "mean_of_10000_order_on_success": mean(tried_all)})
-        print(f"  S1 {scheme}: {found}/{len(targets)} recovered")
-    save("S1_dictionary", rows)
+        tried, valid, times = [], [], []
+        jobs = [(scheme, pan, expiry) for pan, expiry in targets]
+        for i, (n, v, seconds) in enumerate(parallel(s1_target, jobs, workers), 1):
+            times.append(seconds)
+            if n:
+                tried.append(n)
+                valid.append(v)
+            if i % 100 == 0:
+                print(f"  S1 {scheme}: {i}/{len(targets)} targets", flush=True)
+        rows.append({"scheme": scheme, **rate(len(tried), len(targets)),
+                     "mean_seconds_per_target": mean(times, 5),
+                     "mean_candidates_tried_on_success": mean(tried),
+                     "mean_luhn_valid_tried_on_success": mean(valid),
+                     "workers": workers})
+        print(f"  S1 {scheme}: {len(tried)}/{len(targets)} recovered", flush=True)
+        save("S1_dictionary", rows)
 
 
-def s2a(lab, targets, ks=(100, 1_000, 5_000)):
-    """Codebook attack with k leaked pairs under one BIN and merchant M1.
-    The leaked cards are a separate pool (Dataset A has only 2,000 per BIN)."""
-    rng = random.Random(7)
-    bins = sorted({p[:8] for p, _ in targets})
-    skip = {p for p, _ in targets}
-    pools = {}
-    for b in bins:
-        cards = []
-        for account in rng.sample(range(10**7), max(ks) + 50):
-            body = f"{b}{account:07d}"
-            card = body + luhn.check_digit(body)
-            if card not in skip:
-                cards.append(card)
-        pools[b] = cards[:max(ks)]
-
+def s2a(lab, cards, ks=(100, 1_000, 5_000)):
+    """Codebook attack on Dataset C (one BIN): k leaked pairs from merchant M1,
+    1,000 separate target cards tokenized by M1 and by M2."""
+    pans = [p for p, _ in cards]
+    leaked = pans[:cardgen.C_LEAKED]
+    targets = pans[cardgen.C_LEAKED:cardgen.C_LEAKED + cardgen.C_TARGETS]
+    assert len({p[:8] for p in pans}) == 1 and not set(leaked) & set(targets)
     part = lambda s, t: t[8:12] if s == "B4" else t[8:15] if s == "P" else t
     plain = lambda s, c: c[8:12] if s == "B4" else c[8:15]
     rows = []
     for scheme in schemes.SCHEMES:
-        books = {b: [(part(scheme, lab.token(scheme, c, "M1")), plain(scheme, c))
-                     for c in pools[b]] for b in bins}
-        for k in ks:
-            book = {b: dict(books[b][:k]) for b in bins}
-            for where in ("M1", "M2"):
-                found = 0
-                for pan, _ in targets:
-                    seen = part(scheme, lab.token(scheme, pan, where))
-                    hit = book[pan[:8]].get(seen)
-                    found += hit is not None and hit == plain(scheme, pan)
+        pairs = [(part(scheme, lab.token(scheme, c, "M1")), plain(scheme, c))
+                 for c in leaked]
+        for where in ("M1", "M2"):
+            seen = [part(scheme, lab.token(scheme, p, where)) for p in targets]
+            for k in ks:
+                book = dict(pairs[:k])
+                found = sum(book.get(t) == plain(scheme, p)
+                            for t, p in zip(seen, targets))
                 rows.append({"scheme": scheme, "k": k, "target_merchant": where,
                              "codebook_merchant": "M1", **rate(found, len(targets))})
         print(f"  S2a {scheme} done")
     save("S2a_codebook", rows)
 
 
-def s2b(lab, targets):
-    """Oracle enumeration with a stolen M1 token."""
+def s2b_target(job):
+    scheme, oracle, pan = job
+    stolen = LAB.token(scheme, pan, "M1")
+    start = time.perf_counter()
+    for middle, card in candidates(pan):
+        if LAB.token(scheme, card, oracle) == stolen:
+            if card != pan:
+                break
+            queries = middle + 1
+            seconds = time.perf_counter() - start
+            return queries, luhn_valid_up_to(pan, queries), seconds
+    return None
+
+
+def s2b(targets, workers):
+    """Oracle enumeration with a stolen M1 token, rate limit off. The time under
+    the limit is queries / 100 per minute."""
     rows = []
     for scheme in schemes.SCHEMES:
         for oracle in ("M1", "M2"):
-            found, queries, spent = 0, [], []
-            for pan, _ in targets:
-                stolen = lab.token(scheme, pan, "M1")
-                start = time.perf_counter()
-                for n, (_, card) in enumerate(candidates(pan), 1):
-                    if lab.token(scheme, card, oracle) == stolen:
-                        if card == pan:
-                            found += 1
-                            queries.append(n)
-                            spent.append(time.perf_counter() - start)
-                        break
-            q = sum(queries) / len(queries) if queries else None
+            jobs = [(scheme, oracle, pan) for pan, _ in targets]
+            hits = [h for h in parallel(s2b_target, jobs, workers) if h]
+            queries = mean([h[0] for h in hits])
+            valid = mean([h[1] for h in hits])
             rows.append({
                 "scheme": scheme, "stolen_from": "M1", "oracle": oracle,
-                **rate(found, len(targets)),
-                "mean_queries_on_success": round(q, 2) if q else "",
-                "mean_compute_seconds": round(sum(spent) / len(spent), 5) if q else "",
-                "mean_minutes_at_100_per_min": round(q / 100, 2) if q else ""})
-        print(f"  S2b {scheme} done")
-    save("S2b_oracle", rows)
+                **rate(len(hits), len(targets)),
+                "mean_queries_on_success": queries,
+                "mean_luhn_valid_queries_on_success": valid,
+                "mean_compute_seconds": mean([h[2] for h in hits], 5),
+                "mean_minutes_at_100_per_min": round(queries / 100, 2) if hits else "",
+                "mean_minutes_luhn_filtered": round(valid / 100, 2) if hits else ""})
+        print(f"  S2b {scheme} done", flush=True)
+        save("S2b_oracle", rows)
 
 
 def s3(lab, targets):
@@ -383,40 +414,57 @@ def demonstration(cards):
                 if attack == "dictionary":
                     match = body["ciphertext"] == seen
                 else:
-                    match = lab.svc.tokenize(scheme, "M1", body)["token"] == seen
+                    try:
+                        match = lab.svc.tokenize(scheme, "M1", body)["token"] == seen
+                    except ValueError:  # the service refuses a Luhn-invalid card
+                        match = False
                 if match:
                     found = card == pan
                     break
             rows.append({"label": "VULNERABLE BASELINE", "target": number,
                          "scheme": scheme, "attack": attack, "recovered": found,
                          "candidates_tried": n,
+                         "luhn_valid_tried": luhn_valid_up_to(pan, n),
                          "seconds": round(time.perf_counter() - start, 4)})
-        print(f"  demonstration {number}/10")
+        print(f"  demonstration {number}/10", flush=True)
     save("VULNERABLE_BASELINE_demo", rows)
 
 
 def main():
+    steps = ("s1", "s2a", "s2b", "s3", "s4", "s6", "s8", "demo")
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true",
                     help="small trial run; NOT for reporting")
     ap.add_argument("--workers", type=int, default=3)
+    ap.add_argument("--only", nargs="+", choices=steps, default=steps,
+                    help="s4 includes S5; s6 includes S7")
+    ap.add_argument("--s2b-targets", type=int, default=100,
+                    help="the first N of the seed-7 targets")
     args = ap.parse_args()
-    global OUT
+    global OUT, LAB
     if args.quick:
         OUT = Path("results/quick_trial")
     OUT.mkdir(parents=True, exist_ok=True)
     cards = load("A")
-    targets = random.Random(7).sample(cards, 20 if args.quick else 1_000)
+    targets = random.Random(7).sample(cards, 1_000)
+    s2b_targets = targets[:args.s2b_targets]
+    if args.quick:
+        targets, s2b_targets = targets[:4], targets[:4]
     n = 100 if args.quick else 10_000
-    lab, began = Lab(), time.time()
-    s1(lab, targets)
-    s2a(lab, targets)
-    s2b(lab, targets)
-    s3(lab, targets)
-    s4_s5(targets, n)
-    s6_s7(2_000 if args.quick else 1_000_000, args.workers)
-    s8()
-    demonstration(cards)
+    LAB, began = Lab(), time.time()
+    run = {"s1": lambda: s1(targets, args.workers),
+           "s2a": lambda: s2a(LAB, load("C")),
+           "s2b": lambda: s2b(s2b_targets, args.workers),
+           "s3": lambda: s3(LAB, targets),
+           "s4": lambda: s4_s5(targets, n),
+           "s6": lambda: s6_s7(2_000 if args.quick else 1_000_000, args.workers),
+           "s8": s8,
+           "demo": lambda: demonstration(cards)}
+    for step in steps:
+        if step in args.only:
+            start = time.time()
+            run[step]()
+            print(f"{step} took {(time.time() - start) / 60:.1f} minutes", flush=True)
     print(f"Test 1 finished in {(time.time() - began) / 60:.1f} minutes")
 
 

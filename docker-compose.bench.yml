@@ -2,6 +2,7 @@ services:
   tokenization:
     environment:
       DETOKENIZE_LIMIT: "0"
+      TOKENIZE_LIMIT: "0"
   bench:
     image: cardtoken
     profiles: [bench]

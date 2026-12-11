@@ -37,6 +37,7 @@
   "tweak": "BIN|merchant_id|key_version",
   "luhn_policy": "luhn_invalid",
   "detokenize_rate_limit_during_timing": "off",
+  "tokenize_rate_limit_during_timing": "off",
   "seed": 42,
   "processor": "Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz",
   "memory_seen_by_docker": "MemTotal:        8054424 kB"

@@ -28,6 +28,12 @@ RESULTS = Path("results")
 MERCHANTS = [f"M{i}" for i in range(1, 6)]
 VULNERABLE = ("B1", "B4")
 NODE_HEADERS = {"x-node-token": NODE_TOKEN}
+CLAIM = ("DW-FF1 raises the FF1 domain from 10^4 to 10^7, which meets NIST's minimum "
+         "domain size and defeats codebook attacks built from leaked card-token pairs. "
+         "It does not prevent an attacker who can submit cards for tokenization and "
+         "already knows the BIN and last four digits from trying the 10,000 possible "
+         "middle digits. That threat is controlled by the per-merchant tweak, "
+         "authentication and rate limiting, not by domain size.")
 
 st.set_page_config(page_title="Card tokenization framework", layout="wide")
 
@@ -46,8 +52,8 @@ def dataset_stats(name):
 
 
 @st.cache_data
-def dataset_a():
-    return pd.read_csv("data/dataset_A.csv", dtype={"pan": str})
+def dataset(name="A"):
+    return pd.read_csv(f"data/dataset_{name}.csv", dtype={"pan": str})
 
 
 @st.cache_resource
@@ -116,7 +122,8 @@ def module_generator():
             st.dataframe(pd.DataFrame({"pan": cards[:10]}), hide_index=True)
     with right:
         st.subheader("Load")
-        name = st.radio("Dataset", ["A", "B"], horizontal=True)
+        name = st.radio("Dataset", ["A", "B", "C"], horizontal=True)
+        st.caption("C: one BIN, seed 44; 5,000 leaked pairs and 1,000 targets (S2a)")
         if st.button("Load"):
             with st.spinner("Checking"):
                 info = dataset_stats(name)
@@ -147,7 +154,7 @@ def tokenize_steps(scheme, merchant_id, pan, expiry):
 def module_tokenization():
     st.header("Tokenization Demonstration")
     st.warning("Synthetic data only")
-    df = dataset_a()
+    df = dataset()
     c1, c2, c3 = st.columns(3)
     scheme = c1.selectbox("Scheme", list(schemes.SCHEMES), index=5)
     merchant_id = c2.selectbox("Merchant", MERCHANTS)
@@ -169,8 +176,7 @@ def module_tokenization():
         st.code(out["token"])
         st.subheader("3. Signature check")
         if scheme == "P":
-            _ = (st.success if check else st.error)(
-                "ML-DSA-65 signature valid" if check else "Signature INVALID")
+            _ = (st.success if check else st.error)( "ML-DSA-65 signature valid" if check else "Signature INVALID")
             st.code(out["signature"][:120] + "...")
         else:
             st.write("This scheme does not sign tokens")
@@ -204,7 +210,7 @@ def module_nodes():
     online = sum(node_state(u).startswith("online") for u in NODE_URLS)
     st.write(f"Nodes online: {online} of 3")
     if st.button("Tokenize one card with P now"):
-        pan, expiry = dataset_a().iloc[0][["pan", "expiry"]]
+        pan, expiry = dataset().iloc[0][["pan", "expiry"]]
         start = time.perf_counter()
         _, out, error, check = tokenize_steps("P", "M1", pan, expiry)
         ms = (time.perf_counter() - start) * 1000
@@ -248,41 +254,57 @@ def run_attack(scheme, pan, expiry, attack, k, oracle):
                 found = card == pan
                 break
     else:
-        rng = random.Random(7)
         part = lambda t: t[8:12] if scheme == "B4" else t[8:15] if scheme == "P" else t
         plain = lambda c: c[8:12] if scheme == "B4" else c[8:15]
-        book = {}
-        for account in rng.sample(range(10**7), k + 5):
-            body = f"{pan[:8]}{account:07d}"
-            card = body + luhn.check_digit(body)
-            if card != pan and len(book) < k:
-                book[part(L.token(scheme, card, "M1"))] = plain(card)
+        book = {part(L.token(scheme, c, "M1")): plain(c) for c in dataset("C").pan[:k]}
         queries = len(book)
         found = book.get(part(L.token(scheme, pan, oracle))) == plain(pan)
     return queries, found, time.perf_counter() - start
 
 
 def module_attacks():
+    import security_tests as st_
     st.header("Attack Laboratory")
     st.warning("Synthetic data only")
-    df = dataset_a()
+    st.info(CLAIM)
     c1, c2, c3, c4 = st.columns(4)
     scheme = c1.selectbox("Scheme", list(schemes.SCHEMES), index=3)
     attack = c2.selectbox("Attack", ["S1 dictionary", "S2a codebook", "S2b oracle enumeration"])
-    row = c3.number_input("Target row in Dataset A", 0, len(df) - 1, 0)
+    codebook = attack == "S2a codebook"
+    if codebook:
+        df = dataset("C")
+        df = df[df.role == "target"].reset_index(drop=True)
+    else:
+        df = dataset()
+    row = c3.number_input(f"Target row in Dataset {'C (targets)' if codebook else 'A'}",
+                          0, len(df) - 1, 0)
     where = c4.selectbox("Attacker uses merchant", ["M1", "M2"])
     k = st.select_slider("Leaked pairs k (S2a)", [100, 1000, 5000], 1000)
     pan, expiry = df.pan[row], df.expiry[row]
     st.code(f"Target {pan}")
-    if scheme in VULNERABLE:
+    if scheme == "B1":
+        st.warning("VULNERABLE BASELINE: unpadded (worst-case) reading of Saha et al. (2025)")
+    elif scheme == "B4":
         st.warning("VULNERABLE BASELINE")
     if st.button("Run attack"):
         with st.spinner("Attacking"):
             queries, found, seconds = run_attack(scheme, pan, expiry, attack, k, where)
-        st.table(pd.DataFrame([{"scheme": scheme, "attack": attack,
-                                "queries": queries, "seconds": round(seconds, 3),
-                                "card recovered": found}]))
+        result = {"scheme": scheme, "attack": attack}
+        if codebook:
+            result["leaked pairs used"] = k if scheme in ("B4", "P") else queries
+        else:
+            result["candidates tried (of 10,000)"] = queries
+            result["of which Luhn-valid"] = st_.luhn_valid_up_to(pan, queries)
+        if attack == "S2b oracle enumeration":
+            result["minutes at 100 per minute"] = round(queries / 100, 2)
+        result.update({"seconds": round(seconds, 3), "card recovered": found})
+        st.table(pd.DataFrame([result]))
         _ = (st.error if found else st.success)("Card recovered" if found else "Card not recovered")
+    for title, name in (("S1 dictionary attack", "S1_dictionary.csv"),
+                        ("S2a codebook attack (Dataset C)", "S2a_codebook.csv"),
+                        ("S2b oracle enumeration (limit off)", "S2b_oracle.csv"),
+                        ("S2b live run with the 100 per minute limit", "S2b_limit.csv")):
+        show_csv(title, name)
 
 
 def module_performance():
@@ -304,6 +326,9 @@ def module_performance():
 
 def module_comparison():
     st.header("Comparison with Reference Studies")
+    st.info(CLAIM)
+    st.caption("Saha et al. (2025) do not specify a padding scheme; B1 is the unpadded "
+               "(worst-case) reading of their design, B2 (RSA-OAEP) the best-practice reading.")
     table = csv_of("analysis/comparison_table.csv")
     st.subheader("Consolidated comparison")
     if table is None:
@@ -341,9 +366,7 @@ def module_audit():
                      "hash": e["hash"][:16]})
     st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
     broken = log.verify()
-    _ = (st.success if broken is None else st.error)(
-        f"Hash chain intact: {len(entries)} entries" if broken is None
-        else f"Hash chain broken at entry {broken}")
+    _ = (st.success if broken is None else st.error)( f"Hash chain intact: {len(entries)} entries" if broken is None else f"Hash chain broken at entry {broken}")
     st.subheader("Alter a record")
     if entries:
         index = st.number_input("Entry to alter", 0, len(entries) - 1, 0)

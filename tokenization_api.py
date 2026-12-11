@@ -1,9 +1,7 @@
 """Tokenization service API."""
 import hmac
 import os
-import threading
 import time
-from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 
 import httpx
@@ -13,31 +11,23 @@ from fastapi import FastAPI, Header, HTTPException
 import core
 import schemes
 from keyclient import KeyClient, KeyNodesUnavailable
+from ratelimit import RateLimiter
 
 nodes = KeyClient(os.environ["NODE_URLS"].split(","), os.environ["NODE_TOKEN"])
 service = core.Service(os.environ.get("DATA_DIR", "data"), nodes.rebuild,
                        os.environ.get("LUHN_POLICY", "luhn_invalid"))
 MERCHANT_KEYS = {f"M{i}": os.environ[f"M{i}_KEY"] for i in range(1, 6)}
 PROCESSOR_KEY = os.environ["PROCESSOR_KEY"]
-# Requests per minute per caller; 0 means no limit.
-LIMITS = {"detokenize": int(os.environ.get("DETOKENIZE_LIMIT", "100")),
-          # Proposed change, off until the supervisor approves it.
-          "tokenize": int(os.environ.get("TOKENIZE_LIMIT", "0"))}
-calls: dict = defaultdict(deque)
-calls_lock = threading.Lock()
+# Requests per minute per authenticated caller; 0 means no limit.
+# Both are on by default; docker-compose.bench.yml switches them off for Test 2.
+limiter = RateLimiter({
+    "tokenize": int(os.environ.get("TOKENIZE_LIMIT", "100")),
+    "detokenize": int(os.environ.get("DETOKENIZE_LIMIT", "100"))})
 
 
 def rate_limit(endpoint: str, caller: str) -> None:
-    limit = LIMITS[endpoint]
-    if not limit:
-        return
-    with calls_lock:
-        window, now = calls[endpoint, caller], time.monotonic()
-        while window and now - window[0] >= 60:
-            window.popleft()
-        if len(window) >= limit:
-            raise HTTPException(429, "rate limit exceeded")
-        window.append(now)
+    if not limiter.allow(endpoint, caller):
+        raise HTTPException(429, "rate limit exceeded")
 
 
 def same(a: str, b: str) -> bool:

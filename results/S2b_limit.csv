@@ -1,0 +1,7 @@
+scheme,targets,requests,accepted_by_limiter,tokenized_200,rejected_luhn_400,rate_limited_429,first_refused_request,seconds
+B1,3,150,100,10,90,50,101,2.91
+B2,3,150,100,10,90,50,101,1.39
+B3,3,150,100,10,90,50,101,2.09
+B4,3,150,100,10,90,50,101,0.83
+B5,3,150,100,10,90,50,101,1.41
+P,3,150,100,10,90,50,101,0.93

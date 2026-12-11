@@ -1,4 +1,9 @@
-"""Token formats and request encryption for B1-B5 and P."""
+"""Token formats and request encryption for B1-B5 and P.
+
+Security claim: DW-FF1 raises the FF1 domain from 10^4 to 10^7, which meets NIST's minimum domain size and defeats codebook attacks built from leaked card-token pairs. It does not prevent an attacker who can submit cards for tokenization and already knows the BIN and last four digits from trying the 10,000 possible middle digits. That threat is controlled by the per-merchant tweak, authentication and rate limiting, not by domain size.
+
+Saha et al. (2025) do not specify a padding scheme; B1 is the unpadded (worst-case) reading of their design, B2 (RSA-OAEP) the best-practice reading.
+"""
 import secrets
 
 from cryptography.hazmat.primitives import hashes

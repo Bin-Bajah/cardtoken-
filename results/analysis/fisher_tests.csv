@@ -1,21 +1,46 @@
-attack,comparison,P_success,baseline_success,trials,p_value,p_holm,significant_at_0.05
-S1 dictionary,P vs B1,0,1000,1000,0.0,0.0,True
-S1 dictionary,P vs B2,0,0,1000,1.0,1.0,False
-S1 dictionary,P vs B3,0,0,1000,1.0,1.0,False
-S1 dictionary,P vs B4,0,0,1000,1.0,1.0,False
-S1 dictionary,P vs B5,0,0,1000,1.0,1.0,False
-"S2a codebook k=1000, same merchant",P vs B1,0,0,1000,1.0,1.0,False
-"S2a codebook k=1000, same merchant",P vs B2,0,0,1000,1.0,1.0,False
-"S2a codebook k=1000, same merchant",P vs B3,0,0,1000,1.0,1.0,False
-"S2a codebook k=1000, same merchant",P vs B4,0,108,1000,2.904893566277181e-34,1.4524467831385904e-33,True
-"S2a codebook k=1000, same merchant",P vs B5,0,0,1000,1.0,1.0,False
-"S2b oracle, same merchant (M1)",P vs B1,1000,0,1000,0.0,0.0,True
-"S2b oracle, same merchant (M1)",P vs B2,1000,0,1000,0.0,0.0,True
-"S2b oracle, same merchant (M1)",P vs B3,1000,0,1000,0.0,0.0,True
-"S2b oracle, same merchant (M1)",P vs B4,1000,1000,1000,1.0,1.0,False
-"S2b oracle, same merchant (M1)",P vs B5,1000,0,1000,0.0,0.0,True
-"S2b oracle, other merchant (M2)",P vs B1,0,0,1000,1.0,1.0,False
-"S2b oracle, other merchant (M2)",P vs B2,0,0,1000,1.0,1.0,False
-"S2b oracle, other merchant (M2)",P vs B3,0,0,1000,1.0,1.0,False
-"S2b oracle, other merchant (M2)",P vs B4,0,1000,1000,0.0,0.0,True
-"S2b oracle, other merchant (M2)",P vs B5,0,0,1000,1.0,1.0,False
+attack,comparison,P_success,baseline_success,trials,baseline_percent,baseline_ci95,p_value,p_holm,significant_at_0.05
+S1 dictionary,P vs B1,0,1000,1000,100.0,99.62-100.00,0.0,0.0,True
+S1 dictionary,P vs B2,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+S1 dictionary,P vs B3,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+S1 dictionary,P vs B4,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+S1 dictionary,P vs B5,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2a codebook k=100, same merchant (M1)",P vs B1,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2a codebook k=100, same merchant (M1)",P vs B2,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2a codebook k=100, same merchant (M1)",P vs B3,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2a codebook k=100, same merchant (M1)",P vs B4,0,10,1000,1.0,0.54-1.83,0.0019094651653416143,0.00954732582670807,True
+"S2a codebook k=100, same merchant (M1)",P vs B5,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2a codebook k=100, other merchant (M2)",P vs B1,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2a codebook k=100, other merchant (M2)",P vs B2,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2a codebook k=100, other merchant (M2)",P vs B3,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2a codebook k=100, other merchant (M2)",P vs B4,0,10,1000,1.0,0.54-1.83,0.0019094651653416143,0.00954732582670807,True
+"S2a codebook k=100, other merchant (M2)",P vs B5,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2a codebook k=1000, same merchant (M1)",P vs B1,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2a codebook k=1000, same merchant (M1)",P vs B2,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2a codebook k=1000, same merchant (M1)",P vs B3,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2a codebook k=1000, same merchant (M1)",P vs B4,0,90,1000,9.0,7.38-10.93,1.9841813426261684e-28,9.920906713130842e-28,True
+"S2a codebook k=1000, same merchant (M1)",P vs B5,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2a codebook k=1000, other merchant (M2)",P vs B1,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2a codebook k=1000, other merchant (M2)",P vs B2,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2a codebook k=1000, other merchant (M2)",P vs B3,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2a codebook k=1000, other merchant (M2)",P vs B4,0,90,1000,9.0,7.38-10.93,1.9841813426261684e-28,9.920906713130842e-28,True
+"S2a codebook k=1000, other merchant (M2)",P vs B5,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2a codebook k=5000, same merchant (M1)",P vs B1,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2a codebook k=5000, same merchant (M1)",P vs B2,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2a codebook k=5000, same merchant (M1)",P vs B3,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2a codebook k=5000, same merchant (M1)",P vs B4,0,364,1000,36.4,33.48-39.43,1.11281311363892e-127,5.5640655681946e-127,True
+"S2a codebook k=5000, same merchant (M1)",P vs B5,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2a codebook k=5000, other merchant (M2)",P vs B1,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2a codebook k=5000, other merchant (M2)",P vs B2,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2a codebook k=5000, other merchant (M2)",P vs B3,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2a codebook k=5000, other merchant (M2)",P vs B4,0,364,1000,36.4,33.48-39.43,1.11281311363892e-127,5.5640655681946e-127,True
+"S2a codebook k=5000, other merchant (M2)",P vs B5,0,0,1000,0.0,0.00-0.38,1.0,1.0,False
+"S2b oracle, same merchant (M1)",P vs B1,100,0,100,0.0,0.00-3.70,2.208760693199503e-59,1.1043803465997516e-58,True
+"S2b oracle, same merchant (M1)",P vs B2,100,0,100,0.0,0.00-3.70,2.208760693199503e-59,1.1043803465997516e-58,True
+"S2b oracle, same merchant (M1)",P vs B3,100,0,100,0.0,0.00-3.70,2.208760693199503e-59,1.1043803465997516e-58,True
+"S2b oracle, same merchant (M1)",P vs B4,100,100,100,100.0,96.30-100.00,1.0,1.0,False
+"S2b oracle, same merchant (M1)",P vs B5,100,0,100,0.0,0.00-3.70,2.208760693199503e-59,1.1043803465997516e-58,True
+"S2b oracle, other merchant (M2)",P vs B1,0,0,100,0.0,0.00-3.70,1.0,1.0,False
+"S2b oracle, other merchant (M2)",P vs B2,0,0,100,0.0,0.00-3.70,1.0,1.0,False
+"S2b oracle, other merchant (M2)",P vs B3,0,0,100,0.0,0.00-3.70,1.0,1.0,False
+"S2b oracle, other merchant (M2)",P vs B4,0,100,100,100.0,96.30-100.00,2.208760693199503e-59,1.1043803465997516e-58,True
+"S2b oracle, other merchant (M2)",P vs B5,0,0,100,0.0,0.00-3.70,1.0,1.0,False

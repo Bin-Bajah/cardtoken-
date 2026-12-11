@@ -5,7 +5,16 @@ from pathlib import Path
 
 import luhn
 
-DATASETS = {"A": (50, 2_000, 42), "B": (50, 20_000, 43)}  # BINs, accounts, seed
+# BINs, accounts per BIN, seed
+DATASETS = {"A": (50, 2_000, 42), "B": (50, 20_000, 43), "C": (1, 10_000, 44)}
+# Dataset C (codebook attack S2a), split by row order; the rest is unused.
+C_LEAKED, C_TARGETS = 5_000, 1_000
+
+
+def role_c(row: int) -> str:
+    if row < C_LEAKED:
+        return "leaked"
+    return "target" if row < C_LEAKED + C_TARGETS else "unused"
 
 
 def generate(bins: int, accounts: int, seed: int):
@@ -25,9 +34,11 @@ def write(name: str, folder: str = "data") -> None:
     seen, valid, total = set(), 0, 0
     with open(f"{folder}/dataset_{name}.csv", "w", newline="") as f:
         out = csv.writer(f)
-        out.writerow(["pan", "expiry", "synthetic", "seed"])
+        out.writerow(["pan", "expiry", "synthetic", "seed"]
+                     + (["role"] if name == "C" else []))
         for pan, expiry in generate(bins, accounts, seed):
-            out.writerow([pan, expiry, "TRUE", seed])
+            out.writerow([pan, expiry, "TRUE", seed]
+                         + ([role_c(total)] if name == "C" else []))
             total += 1
             valid += luhn.is_valid(pan)
             seen.add(pan)

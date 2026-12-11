@@ -261,7 +261,8 @@ def configuration(settings):
             "rsa_bits": schemes.RSA_BITS, "shamir": "t=2, n=3, prime 2^521-1",
             "ml_kem": transport.KEM, "ml_dsa": signing.ALG,
             "tweak": "BIN|merchant_id|key_version", "luhn_policy": "luhn_invalid",
-            "detokenize_rate_limit_during_timing": "off", "seed": 42}
+            "detokenize_rate_limit_during_timing": "off",
+            "tokenize_rate_limit_during_timing": "off", "seed": 42}
     for line in Path("/proc/cpuinfo").read_text().splitlines():
         if line.startswith("model name"):
             info["processor"] = line.split(":", 1)[1].strip()

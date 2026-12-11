@@ -31,6 +31,7 @@ services:
     environment:
       NODE_TOKEN: ${NODE_TOKEN}
       PROCESSOR_KEY: ${PROCESSOR_KEY}
+      TOKENIZE_LIMIT: ${TOKENIZE_LIMIT:-100}
       M1_KEY: ${M1_KEY}
       M2_KEY: ${M2_KEY}
       M3_KEY: ${M3_KEY}
@@ -44,7 +45,7 @@ services:
 
   dashboard:
     image: cardtoken
-    command: streamlit run dashboard.py --server.port 8501 --server.address 0.0.0.0 --server.headless true --runner.magicEnabled false --browser.gatherUsageStats false
+    command: streamlit run dashboard.py --server.port 8501 --server.address 0.0.0.0 --server.headless true --browser.gatherUsageStats false
     environment:
       SERVICE_URL: http://tokenization:8000
       NODE_URLS: http://node1:8000,http://node2:8000,http://node3:8000
